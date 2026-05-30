@@ -1,1 +1,0 @@
-This is mini project for college

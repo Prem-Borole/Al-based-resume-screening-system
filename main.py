@@ -26,9 +26,10 @@ CORS(app)
 # ENV + LOGGING
 # =========================
 #this two file are used to run project when minilm model available in local 
-# cache.comment this file for running project first time
-os.environ["TRANSFORMERS_OFFLINE"] = "1"
-os.environ["HF_HUB_OFFLINE"] = "1"
+# cache.uncomment this below two lines for running project second time and onward
+
+# os.environ["TRANSFORMERS_OFFLINE"] = "1"
+# os.environ["HF_HUB_OFFLINE"] = "1"
 
 hf_logging.set_verbosity_error()
 logging.getLogger("sentence_transformers").setLevel(logging.ERROR)
@@ -45,10 +46,11 @@ SHORTLIST_THRESHOLD = 65
 # =========================
 # LOAD MODEL ONCE
 # =========================
-#for first time run   =>    local file only option must be removed.
-#for next time run  => local files option must be true
+
 print("Loading model...")
-model = SentenceTransformer("all-MiniLM-L6-v2", local_files_only=True)
+# uncomment the line below for using the model from local cache 
+# model = SentenceTransformer("all-MiniLM-L6-v2", local_files_only=True)
+model = SentenceTransformer("all-MiniLM-L6-v2")
 print("Model loaded.")
 
 # =========================
