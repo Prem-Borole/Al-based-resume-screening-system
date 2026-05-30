@@ -1,0 +1,23 @@
+Software Engineer - Backend (Python)
+
+We are looking for a Backend Software Engineer with strong experience in Python, APIs, and system design.
+
+Requirements:
+- 2+ years of experience in Python
+- Experience with Flask or Django
+- Strong knowledge of Data Structures and Algorithms
+- Experience with REST APIs and Microservices
+- Familiarity with SQL and NoSQL databases
+- Experience with Git and version control
+- Good understanding of cloud platforms (AWS/GCP)
+
+Preferred:
+- Experience with Machine Learning or NLP
+- Experience with Docker and Kubernetes
+- Knowledge of CI/CD pipelines
+
+Responsibilities:
+- Design and develop scalable backend systems
+- Build REST APIs
+- Optimize performance and reliability
+- Collaborate with frontend and DevOps teams

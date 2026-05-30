@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Resume Screening Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --success: #16a34a;
+            --success-bg: #dcfce7;
+            --danger: #dc2626;
+            --border: #e2e8f0;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        body.dark {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #e2e8f0;
+            --border: #334155;
+        }
+
+        .navbar {
+            background: linear-gradient(90deg, #4f46e5, #6366f1);
+            color: white;
+            padding: 15px 30px;
+            font-weight: 600;
+        }
+
+        .container {
+            width: 80%;
+            margin: auto;
+            margin-top: 30px;
+        }
+
+        .card {
+            background: var(--card);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+
+        textarea {
+            width: 100%;
+            height: 130px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            padding: 10px;
+        }
+
+        .drop-zone {
+            margin-top: 15px;
+            border: 2px dashed var(--primary);
+            padding: 25px;
+            text-align: center;
+            border-radius: 10px;
+            background: #eef2ff;
+            cursor: pointer;
+        }
+
+        .drop-zone.dragover {
+            background: #e0e7ff;
+        }
+
+        button {
+            padding: 10px 18px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .primary-btn {
+            background: var(--primary);
+            color: white;
+        }
+
+        .secondary-btn {
+            background: #e2e8f0;
+        }
+
+        #progress {
+            margin-top: 15px;
+            display: none;
+            background: #e5e7eb;
+        }
+
+        .bar {
+            height: 8px;
+            width: 0%;
+            background: var(--primary);
+        }
+
+        table {
+            width: 100%;
+            margin-top: 15px;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: var(--primary);
+            color: white;
+            padding: 10px;
+        }
+
+        td {
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+        }
+
+        .yes { color: green; font-weight: bold; }
+        .no { color: red; font-weight: bold; }
+        .top { background: var(--success-bg); }
+
+        .stats {
+            display: flex;
+            gap: 10px;
+        }
+
+        .stat-box {
+            flex: 1;
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        #modal {
+            display:none;
+            position:fixed;
+            top:0; left:0;
+            width:100%; height:100%;
+            background:rgba(0,0,0,0.6);
+        }
+
+        #modal-content {
+            background:white;
+            margin:5% auto;
+            padding:20px;
+            width:70%;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="navbar">
+    AI Resume Screening Dashboard
+    <button onclick="toggleTheme()" style="float:right;">🌙</button>
+</div>
+
+<div class="container">
+
+    <div class="card">
+        <h3>Job Description</h3>
+        <textarea id="jobDesc"></textarea>
+
+        <div class="drop-zone" id="dropZone">
+            Drag & Drop or Click to Upload
+            <input type="file" id="fileInput" multiple hidden>
+        </div>
+
+        <div id="fileList"></div>
+
+        <button class="primary-btn" onclick="upload()">Run Screening</button>
+        <button class="secondary-btn" onclick="downloadCSV()">Download CSV</button>
+
+        <div id="progress"><div class="bar" id="bar"></div></div>
+    </div>
+
+    <div class="card">
+        <h3>Results</h3>
+
+        <input type="text" id="search" placeholder="Search..." onkeyup="filterTable()">
+
+        <div class="stats" id="stats"></div>
+
+        <canvas id="chart"></canvas>
+
+        <div id="result"></div>
+    </div>
+
+</div>
+
+<div id="modal">
+    <div id="modal-content">
+        <span onclick="closeModal()">Close</span>
+        <iframe id="viewer" style="width:100%; height:500px;"></iframe>
+    </div>
+</div>
+
+<script>
+
+let selectedFiles = [];
+
+document.getElementById("dropZone").onclick = () =>
+    document.getElementById("fileInput").click();
+
+document.getElementById("fileInput").onchange = (e) => {
+    selectedFiles = [...e.target.files];
+    showFiles();
+};
+
+function showFiles() {
+    document.getElementById("fileList").innerHTML =
+        selectedFiles.map(f => f.name).join("<br>");
+}
+
+function upload() {
+    let jd = document.getElementById("jobDesc").value;
+
+    let formData = new FormData();
+    selectedFiles.forEach(f => formData.append("resumes", f));
+    formData.append("job_description", jd);
+
+    document.getElementById("progress").style.display = "block";
+
+    fetch("/upload", { method: "POST", body: formData })
+    .then(res => res.json())
+    .then(data => renderResults(data));
+}
+
+function renderResults(data) {
+
+    data.sort((a,b)=>b["Final Score"]-a["Final Score"]);
+
+    let total = data.length;
+    let short = data.filter(d=>d.Shortlisted==="YES").length;
+
+    document.getElementById("stats").innerHTML =
+        `<div class="stat-box">${total}<br>Total</div>
+         <div class="stat-box">${short}<br>Shortlisted</div>`;
+
+    let html = "<table><tr><th>Resume</th><th>Score</th><th>Status</th></tr>";
+
+    data.forEach((r,i)=>{
+        let cls = i<3?"top":"";
+        let st = r.Shortlisted==="YES"?"yes":"no";
+
+        html += `<tr class="${cls}">
+            <td onclick="openResume('${r.Resume}')">${r.Resume}</td>
+            <td>${r["Final Score"]}</td>
+            <td class="${st}">${r.Shortlisted}</td>
+        </tr>`;
+    });
+
+    html += "</table>";
+
+    document.getElementById("result").innerHTML = html;
+
+    new Chart(document.getElementById("chart"), {
+        type:"bar",
+        data:{
+            labels:data.map(d=>d.Resume),
+            datasets:[{label:"Score", data:data.map(d=>d["Final Score"])}]
+        }
+    });
+}
+
+function filterTable(){
+    let val = document.getElementById("search").value.toLowerCase();
+    document.querySelectorAll("table tr").forEach((r,i)=>{
+        if(i===0)return;
+        r.style.display = r.innerText.toLowerCase().includes(val)?"":"none";
+    });
+}
+
+function toggleTheme(){
+    document.body.classList.toggle("dark");
+}
+
+function openResume(name){
+    document.getElementById("modal").style.display="block";
+    document.getElementById("viewer").src="/data/resumes/"+name;
+}
+
+function closeModal(){
+    document.getElementById("modal").style.display="none";
+}
+
+function downloadCSV(){
+    window.open("/download");
+}
+
+</script>
+
+</body>
+</html>
